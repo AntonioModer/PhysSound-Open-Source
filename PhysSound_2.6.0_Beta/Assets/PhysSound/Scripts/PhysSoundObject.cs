@@ -10,13 +10,11 @@ namespace PhysSound
         private Dictionary<int, PhysSoundAudioContainer> _audioContainersDic;
 
         bool breakOnCollisionStay;
-        static Transform mainCamera;
         float distanceToMainCamera;
         bool alertNotInSoundZone;                               // if sound listener not in sound zone, than stop all Collision events
         
-        // optimization for OnCollisionStay(), skip after maxStep steps
+        // optimization for OnCollisionStay(), skip after 2 steps
         byte count;
-        float maxStep = 2.0f;
 
         /// <summary>
         /// Initializes the PhysSoundObject. Use this if you adding a PhysSoundObject component to an object at runtime.
@@ -84,12 +82,6 @@ namespace PhysSound
                 PhysSoundTempAudioPool.Create();
             else if (ImpactAudio != null && !ImpactAudio.isActiveAndEnabled)
                 ImpactAudio = PhysSoundTempAudioPool.GetAudioSourceCopy(ImpactAudio, gameObject);
-            
-            // @todo - menu in editor for choose camera
-            mainCamera = GameObject.Find("Main Camera").transform;
-            maxStep = Mathf.Round(Random.Range(2.0f, 4.0f));
-            //Debug.Log(maxStep);
-
         }
 
         void Update()
@@ -109,13 +101,13 @@ namespace PhysSound
             _kinematicAngularVelocity = Quaternion.Angle(_prevRotation, transform.rotation) / Time.deltaTime / 45f;
             _prevRotation = transform.rotation;
 
-            if ((1 / Time.unscaledDeltaTime) < 30+(maxStep*2))                     // if there is too much collision, then the minimum FPS will be " < X", because OnCollisionStay slows everything slows down
+            if ((1 / Time.unscaledDeltaTime) < 30)                     // if there is too much collision, then the minimum FPS will be " < X", because OnCollisionStay everything slows down
                 breakOnCollisionStay = true;
             else
                 breakOnCollisionStay = false;
             
             // @todo - distance for each sound source of the Sound Material: impact, slide hard, slide soft
-            distanceToMainCamera = Vector3.Distance(mainCamera.position, transform.position);
+            distanceToMainCamera = Vector3.Distance(Camera.main.transform.position, transform.position);
             if (distanceToMainCamera > GetComponent<AudioSource>().maxDistance)
                 alertNotInSoundZone = true;
             else
@@ -242,7 +234,7 @@ namespace PhysSound
                 return;
 
             count++;
-            if (count >= maxStep)
+            if (count >= 2)
             {
                 count = 0;
                 return;
